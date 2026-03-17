@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, FlatList, Alert, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_KEY = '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';
-const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
 
-export default function AIMentorScreen({ onBack }){
+
+export default function AIMentorScreen({ onBack }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -106,13 +107,10 @@ Instructions:
       const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${API_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'openai/gpt-3.5-turbo',
-          messages: [{ role: 'user', content: prompt }],
-          max_tokens: 300,
+          contents: [{ parts: [{ text: prompt }] }],
         }),
       });
 
@@ -121,7 +119,7 @@ Instructions:
       }
 
       const data = await response.json();
-      const aiText = data.choices[0]?.message?.content || 'Sorry, I couldn\'t generate a response.';
+      const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I couldn\'t generate a response.';
 
       const aiMessage = { id: (Date.now() + 1).toString(), text: aiText, sender: 'ai' };
       setMessages(prev => [...prev, aiMessage]);
@@ -150,7 +148,7 @@ Instructions:
       <View style={s.header}>
         <TouchableOpacity onPress={onBack}><Text style={s.back}>‹ Back</Text></TouchableOpacity>
         <Text style={s.title}>AI Mentor</Text>
-        <View style={{width:60}} />
+        <View style={{ width: 60 }} />
       </View>
 
       <FlatList
